@@ -10,15 +10,16 @@ app = FastAPI(
 
 
 # Shipment status codes provided by Bloem
+# commented out the statuses that were not listed in the list that Paul sent -Emmit
 SHIPMENT_STATUSES = {
     "00": "Empty Order",
     "02": "Created Externally",
-    "04": "Created Internally",
+    ## "04": "Created Internally",
     "06": "Did Not Allocate",
     "09": "Not Started",
     "14": "Part Allocated",
     "17": "Allocated",
-    "22": "Part Released",
+    ## "22": "Part Released",
     "29": "Released",
     "51": "Part Picked",
     "52": "Part Picked",
@@ -26,11 +27,20 @@ SHIPMENT_STATUSES = {
     "61": "Picked Complete",
     "68": "Pack Complete",
     "75": "Staged",
-    "82": "In Loading",
+    ##line below used to be "In Loading", which wasn't in the list, so I changed it to "In Packing" since I think that was a typo -Emmit
+    "82": "In Packing",
     "88": "Loaded",
-    "92": "Part Shipped",
+    #"92": "Part Shipped",
     "95": "Shipped Complete",
     "99": "Cancelled Internally"
+}
+
+#added this block here for warehouse integration -Emmit
+WAREHOUSES = {
+    "WM01": "PRODUCTION 01",
+    "WM04": "CUSTOMPAK",
+    "WM08": "KENT CITY",
+    "WM09": "HOLLAND SPECIAL DELIVERY"
 }
 
 
@@ -64,18 +74,28 @@ def format_shipment(s):
     raw_status = s.get("status")
     status = str(raw_status).zfill(2) if raw_status is not None and str(raw_status) != "" else ""
 
+    # Converting warehouse ids into string -Emmit
+    warehouse_id = s.get("whsid")
+    status = str(warehouse_id).zfill(4) if warehouse_id is not None and str(warehouse_id) != "" else ""
+
     return {
         "orderkey": s.get("orderkey"),
         "order_number": s.get("externorderkey") or s.get("orderkey") or "",
         "status": status,
         "status_label": SHIPMENT_STATUSES.get(status, "Unknown"),
         "carrier": s.get("carriername") or "",
+        ##line below added by emmit
+        "order_date":s.get("orderdate") or None, 
+        ##line below added by emmit
+        "requested_ship_date": s.get("requestedshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
         "customer": customer,
-        "warehouse": s.get("whseid") or "",
+        ##line below edited by emmit
+        "warehouse": WAREHOUSES.get("whseid") or "",
         "destination": destination,
-        "weight_lbs": None,
+        ##line below added by emmit
+        "quantity": s.get("quantity"),
         "pallet_count": s.get("totalpalletestimate")
     }
 
@@ -114,7 +134,9 @@ def get_shipments():
                         )
 
                         # Keep weight empty until its unit is confirmed
-                        shipment["weight_lbs"] = None
+                        shipment["quantity"] = (
+                            detail.get("quantity") or None
+                        )
 
                 except httpx.HTTPError:
                     # Keep the basic shipment if details fail
