@@ -13,7 +13,7 @@ app = FastAPI(
 SHIPMENT_STATUSES = {
     "00": "Empty Order",
     "02": "Created Externally",
-    "04": "Created Internally",
+     "04": "Created Internally",
     "06": "Did Not Allocate",
     "09": "Not Started",
     "14": "Part Allocated",
@@ -31,6 +31,14 @@ SHIPMENT_STATUSES = {
     "92": "Part Shipped",
     "95": "Shipped Complete",
     "99": "Cancelled Internally"
+}
+
+#added this block here for warehouse integration -Emmit
+WAREHOUSES = {
+    "WM01": "PRODUCTION 01",
+    "WM04": "CUSTOMPAK",
+    "WM08": "KENT CITY",
+    "WM09": "HOLLAND SPECIAL DELIVERY"
 }
 
 
@@ -64,18 +72,27 @@ def format_shipment(s):
     raw_status = s.get("status")
     status = str(raw_status).zfill(2) if raw_status is not None and str(raw_status) != "" else ""
 
+    # Converting warehouse ids into string -Emmit
+    warehouse_id = s.get("whseid")
+    warehouse_id = str(warehouse_id).zfill(4) if warehouse_id is not None and str(warehouse_id) != "" else ""
+
     return {
         "orderkey": s.get("orderkey"),
         "order_number": s.get("externorderkey") or s.get("orderkey") or "",
         "status": status,
         "status_label": SHIPMENT_STATUSES.get(status, "Unknown"),
         "carrier": s.get("carriername") or "",
+        ##line below added by emmit
+        "order_date":s.get("orderdate") or None, 
+        ##line below added by emmit
+        "requested_ship_date": s.get("requestedshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
         "customer": customer,
-        "warehouse": s.get("whseid") or "",
+        ##line below edited by emmit
+        "warehouse": WAREHOUSES.get(warehouse_id, warehouse_id),
         "destination": destination,
-        "weight_lbs": None,
+        "quantity": s.get("totalqty "),
         "pallet_count": s.get("totalpalletestimate")
     }
 
@@ -114,7 +131,8 @@ def get_shipments():
                         )
 
                         # Keep weight empty until its unit is confirmed
-                        shipment["weight_lbs"] = None
+                        quantity = detail.get("totalqty")
+                        if quantity is not None: shipment["quantity"] = quantity
 
                 except httpx.HTTPError:
                     # Keep the basic shipment if details fail
