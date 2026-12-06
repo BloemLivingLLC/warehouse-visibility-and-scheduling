@@ -92,7 +92,7 @@ def format_shipment(s):
         ##line below edited by emmit
         "warehouse": WAREHOUSES.get(warehouse_id, warehouse_id),
         "destination": destination,
-        "quantity": s.get("totalqty "),
+        "quantity": s.get("totalqty"),
         "pallet_count": s.get("totalpalletestimate")
     }
 
