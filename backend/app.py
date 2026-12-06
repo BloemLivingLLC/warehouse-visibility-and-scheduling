@@ -33,6 +33,15 @@ SHIPMENT_STATUSES = {
     "99": "Cancelled Internally"
 }
 
+#added this block here for warehouse integration -Emmit
+WAREHOUSES = {
+    "WMWHSE1": "PRODUCTION 01",
+    "WM01": "PRODUCTION 01",
+    "WM04": "CUSTOMPAK",
+    "WM08": "KENT CITY",
+    "WM09": "HOLLAND SPECIAL DELIVERY"
+}
+
 
 @app.get("/")
 def home():
@@ -64,18 +73,27 @@ def format_shipment(s):
     raw_status = s.get("status")
     status = str(raw_status).zfill(2) if raw_status is not None and str(raw_status) != "" else ""
 
+    # Converting warehouse ids into string -Emmit
+    warehouse_id = s.get("whseid") or ""
+    warehouse_id = str(warehouse_id).strip().upper()
+
     return {
         "orderkey": s.get("orderkey"),
         "order_number": s.get("externorderkey") or s.get("orderkey") or "",
         "status": status,
         "status_label": SHIPMENT_STATUSES.get(status, "Unknown"),
         "carrier": s.get("carriername") or "",
+        ##line below added by emmit
+        "order_date":s.get("orderdate") or None, 
+        ##line below added by emmit
+        "requested_ship_date": s.get("requestedshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
         "customer": customer,
-        "warehouse": s.get("whseid") or "",
+        ##line below edited by emmit
+        "warehouse": WAREHOUSES.get(warehouse_id, warehouse_id),
         "destination": destination,
-        "weight_lbs": None,
+        "quantity": s.get("totalqty"),
         "pallet_count": s.get("totalpalletestimate")
     }
 
@@ -109,12 +127,19 @@ def get_shipments():
                             detail.get("actualshipdate") or None
                         )
 
-                        shipment["pallet_count"] = (
-                            detail.get("totalpalletestimate")
-                        )
+                    # Get requested ship date from shipment details
+                    requested_ship_date = detail.get("requestedshipdate")
+                    if requested_ship_date:
+                        shipment["requested_ship_date"] = requested_ship_date
 
-                        # Keep weight empty until its unit is confirmed
-                        shipment["weight_lbs"] = None
+                    shipment["pallet_count"] = (
+                        detail.get("totalpalletestimate")
+                    )
+
+                    # Update quantity if available in shipment details
+                    quantity = detail.get("totalqty")
+                    if quantity is not None:
+                        shipment["quantity"] = quantity
 
                 except httpx.HTTPError:
                     # Keep the basic shipment if details fail
