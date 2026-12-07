@@ -1,6 +1,9 @@
 import httpx
 from fastapi import FastAPI, HTTPException
 from infor_client import InforClient
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 app = FastAPI(
     title="Bloem Warehouse Visibility API",
@@ -33,10 +36,10 @@ SHIPMENT_STATUSES = {
     "99": "Cancelled Internally"
 }
 
-#added this block here for warehouse integration -Emmit
+# Warehouse codes provided by Bloem
 WAREHOUSES = {
     "WMWHSE1": "PRODUCTION 01",
-    "WM01": "PRODUCTION 01",
+    "WM01": "APOPKA",
     "WM04": "CUSTOMPAK",
     "WM08": "KENT CITY",
     "WM09": "HOLLAND SPECIAL DELIVERY"
@@ -73,7 +76,7 @@ def format_shipment(s):
     raw_status = s.get("status")
     status = str(raw_status).zfill(2) if raw_status is not None and str(raw_status) != "" else ""
 
-    # Converting warehouse ids into string -Emmit
+    # Converting warehouse ids into string
     warehouse_id = s.get("whseid") or ""
     warehouse_id = str(warehouse_id).strip().upper()
 
@@ -83,14 +86,11 @@ def format_shipment(s):
         "status": status,
         "status_label": SHIPMENT_STATUSES.get(status, "Unknown"),
         "carrier": s.get("carriername") or "",
-        ##line below added by emmit
         "order_date":s.get("orderdate") or None, 
-        ##line below added by emmit
         "requested_ship_date": s.get("requestedshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
         "customer": customer,
-        ##line below edited by emmit
         "warehouse": WAREHOUSES.get(warehouse_id, warehouse_id),
         "destination": destination,
         "quantity": s.get("totalqty"),
@@ -191,3 +191,66 @@ def get_shipment(orderkey: str):
             status_code=502,
             detail="Unable to retrieve shipment from Infor WMS"
         )
+
+
+#send Ready for Pickup
+@app.get("api/shipments{orderkey}")
+def send_email(orderkey: str, sender_email_address: str, sender_email_password: str):
+        try: 
+            
+            client = InforClient()
+
+            #setting warehouse address based on ID
+            warehouse_address = ""
+            if (int(client.warehouse_id[-1:]) == 1):
+                warehouse_address = "3000 W Orange Ave\nApopka, FL 32703\nShipping Hours: 7am to 4:30pm M-F. Last driver check-in preferred at 4:00 pm"
+            elif (int(client.warehouse_id[-1:]) == 4):
+                warehouse_address = "1515 Lake St\n MI\nShipping Hours: 7am to 10pm M-F APPT Required"
+            elif (int(client.warehouse_id[-1:]) == 8):
+                warehouse_address = "90 Spring St Ste B\n Kent City, MI\nShipping Hours: 7am to 2pm FCFS"
+            elif (int(client.warehouse_id[-1:]) == 9):
+                warehouse_address = "3068 Highland Dr\nHudsonville, MI, 49426\nShipping Hours: 7am to 4 pm Monday through Friday, FCFS"
+
+            #setting up strings to later set as the recipients, title, and body of the email
+            ##modify the below line of code to include the emails to which the message will be sent in the list [final recipients unknown]
+            recipients = ["[INTENDED RECIPIENTS]"]
+            title = (f"Subject: Ready for Pickup - {client.customer} PO#{orderkey} ({WAREHOUSES.get(client.warehouse_id, client.warehouse_id)})")
+            body = (
+                f"THIS IS AN AUTOMATED MESSAGE TO NOTIFYING ALL RECIPIENTS THAT THE GIVEN ORDER IS READY FOR PICKUP\n" 
+                f"PO {orderkey} is ready to ship.\n"
+                ##"Attached is the packing slip"
+                "Please provide any information needed for this order to be comepleted.\n\n"
+                "\330[1"
+                "Pickup Location:"
+                "\330[0"
+                f"\n {WAREHOUSES.get(client.warehouse_id, client.warehouse_id)}\n"
+                f"{warehouse_address}\n\n"
+                "Ship To:"
+                f"\n{client.customer}\n"
+                f"{client.destination}\n\n"
+                "Shipment Breakdown:"
+                f"PO: {orderkey}\n"
+                f"Total Pallets: {client.get("totalpalletestimate")}\n\n"
+                f"Load ID: {client.get("loadid")}"
+                )
+
+            #creating and setting the email and its parts
+            email = MIMEText(body)
+            email['From'] = sender_email_address
+            email['To'] = ','.join(recipients)
+            email['Subject'] = title
+            email = MIMEText(body)
+
+            #sending the email
+            send = smtplib.SMTP("smtp.gmail.com", 587)
+            send.connect()
+            send.starttls()
+            send.login(sender_email_address, sender_email_password)
+            send.sendmail(sender_email_address, email["To"], email.as_string)
+    
+        except(httpx.HTTPError, ValueError, KeyError):
+            raise HTTPException(
+                detail = "Email failed to send."
+            )
+                
+                        
