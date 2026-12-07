@@ -3,7 +3,14 @@ from fastapi import FastAPI, HTTPException
 from infor_client import InforClient
 import smtplib
 from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+
+# Kevin: added imports for secure email credentials and SSL connection
+import os
+import ssl
+import certifi
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = FastAPI(
     title="Bloem Warehouse Visibility API",
@@ -86,7 +93,7 @@ def format_shipment(s):
         "status": status,
         "status_label": SHIPMENT_STATUSES.get(status, "Unknown"),
         "carrier": s.get("carriername") or "",
-        "order_date":s.get("orderdate") or None, 
+        "order_date": s.get("orderdate") or None,
         "requested_ship_date": s.get("requestedshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
@@ -122,24 +129,25 @@ def get_shipments():
                     if isinstance(detail, list):
                         detail = detail[0] if detail else {}
 
+                    # Kevin: corrected indentation for detail fields
                     if isinstance(detail, dict):
                         shipment["ship_date"] = (
                             detail.get("actualshipdate") or None
                         )
 
-                    # Get requested ship date from shipment details
-                    requested_ship_date = detail.get("requestedshipdate")
-                    if requested_ship_date:
-                        shipment["requested_ship_date"] = requested_ship_date
+                        # get requested ship date from shipment details
+                        requested_ship_date = detail.get("requestedshipdate")
+                        if requested_ship_date:
+                            shipment["requested_ship_date"] = requested_ship_date
 
-                    shipment["pallet_count"] = (
-                        detail.get("totalpalletestimate")
-                    )
+                        shipment["pallet_count"] = (
+                            detail.get("totalpalletestimate")
+                        )
 
-                    # Update quantity if available in shipment details
-                    quantity = detail.get("totalqty")
-                    if quantity is not None:
-                        shipment["quantity"] = quantity
+                        # update quantity if available in shipment details
+                        quantity = detail.get("totalqty")
+                        if quantity is not None:
+                            shipment["quantity"] = quantity
 
                 except httpx.HTTPError:
                     # Keep the basic shipment if details fail
@@ -193,64 +201,155 @@ def get_shipment(orderkey: str):
         )
 
 
-#send Ready for Pickup
-@app.get("api/shipments{orderkey}")
-def send_email(orderkey: str, sender_email_address: str, sender_email_password: str):
-        try: 
-            
-            client = InforClient()
+# Send Ready for Pickup email
+# Kevin: changed to POST and created a separate email endpoint
+@app.post("/api/shipments/{orderkey}/email")
+def send_email(orderkey: str):
 
-            #setting warehouse address based on ID
-            warehouse_address = ""
-            if (int(client.warehouse_id[-1:]) == 1):
-                warehouse_address = "3000 W Orange Ave\nApopka, FL 32703\nShipping Hours: 7am to 4:30pm M-F. Last driver check-in preferred at 4:00 pm"
-            elif (int(client.warehouse_id[-1:]) == 4):
-                warehouse_address = "1515 Lake St\n MI\nShipping Hours: 7am to 10pm M-F APPT Required"
-            elif (int(client.warehouse_id[-1:]) == 8):
-                warehouse_address = "90 Spring St Ste B\n Kent City, MI\nShipping Hours: 7am to 2pm FCFS"
-            elif (int(client.warehouse_id[-1:]) == 9):
-                warehouse_address = "3068 Highland Dr\nHudsonville, MI, 49426\nShipping Hours: 7am to 4 pm Monday through Friday, FCFS"
+    # Kevin: get email credentials and recipients from .env
+    sender_email_address = os.getenv("SMTP_EMAIL")
+    sender_email_password = os.getenv("SMTP_PASSWORD")
+    recipient_emails = os.getenv("EMAIL_RECIPIENTS", "")
 
-            #setting up strings to later set as the recipients, title, and body of the email
-            ##modify the below line of code to include the emails to which the message will be sent in the list [final recipients unknown]
-            recipients = ["[INTENDED RECIPIENTS]"]
-            title = (f"Subject: Ready for Pickup - {client.customer} PO#{orderkey} ({WAREHOUSES.get(client.warehouse_id, client.warehouse_id)})")
-            body = (
-                f"THIS IS AN AUTOMATED MESSAGE TO NOTIFYING ALL RECIPIENTS THAT THE GIVEN ORDER IS READY FOR PICKUP\n" 
-                f"PO {orderkey} is ready to ship.\n"
-                ##"Attached is the packing slip"
-                "Please provide any information needed for this order to be comepleted.\n\n"
-                "\330[1"
-                "Pickup Location:"
-                "\330[0"
-                f"\n {WAREHOUSES.get(client.warehouse_id, client.warehouse_id)}\n"
-                f"{warehouse_address}\n\n"
-                "Ship To:"
-                f"\n{client.customer}\n"
-                f"{client.destination}\n\n"
-                "Shipment Breakdown:"
-                f"PO: {orderkey}\n"
-                f"Total Pallets: {client.get("totalpalletestimate")}\n\n"
-                f"Load ID: {client.get("loadid")}"
-                )
+    recipients = [
+        address.strip()
+        for address in recipient_emails.split(",")
+        if address.strip()
+    ]
 
-            #creating and setting the email and its parts
-            email = MIMEText(body)
-            email['From'] = sender_email_address
-            email['To'] = ','.join(recipients)
-            email['Subject'] = title
-            email = MIMEText(body)
+    # Kevin: prevent actual shipment emails until approved
+    if os.getenv("ENABLE_SHIPMENT_EMAILS", "false").lower() != "true":
+        raise HTTPException(
+            status_code=503,
+            detail="Shipment email sending is disabled"
+        )
 
-            #sending the email
-            send = smtplib.SMTP("smtp.gmail.com", 587)
-            send.connect()
-            send.starttls()
-            send.login(sender_email_address, sender_email_password)
-            send.sendmail(sender_email_address, email["To"], email.as_string)
-    
-        except(httpx.HTTPError, ValueError, KeyError):
+    if not sender_email_address or not sender_email_password or not recipients:
+        raise HTTPException(
+            status_code=503,
+            detail="Email configuration is missing"
+        )
+
+    try:
+        client = InforClient()
+
+        # Kevin: retrieve actual shipment details using the orderkey
+        detail = client.get(f"shipments/{orderkey}")
+
+        if isinstance(detail, list):
+            detail = detail[0] if detail else {}
+
+        if not isinstance(detail, dict) or not detail.get("orderkey"):
             raise HTTPException(
-                detail = "Email failed to send."
+                status_code=404,
+                detail="Shipment not found"
             )
-                
-                        
+
+        # Kevin: reuse our existing shipment formatting function
+        shipment = format_shipment(detail)
+
+        warehouse_id = str(detail.get("whseid") or "").strip().upper()
+        warehouse_name = shipment["warehouse"]
+
+        # Setting warehouse address based on ID
+        # Kevin: use the shipment warehouse instead of the client
+        warehouse_address = ""
+
+        if warehouse_id in ["WMWHSE1", "WM01"]:
+            warehouse_address = "3000 W Orange Ave\nApopka, FL 32703\nShipping Hours: 7am to 4:30pm M-F. Last driver check-in preferred at 4:00 pm"
+
+        elif warehouse_id in ["WMWHSE4", "WM04"]:
+            warehouse_address = "1515 Lake St\nMI\nShipping Hours: 7am to 10pm M-F APPT Required"
+
+        elif warehouse_id in ["WMWHSE8", "WM08"]:
+            warehouse_address = "90 Spring St Ste B\nKent City, MI\nShipping Hours: 7am to 2pm FCFS"
+
+        elif warehouse_id in ["WMWHSE9", "WM09"]:
+            warehouse_address = "3068 Highland Dr\nHudsonville, MI, 49426\nShipping Hours: 7am to 4 pm Monday through Friday, FCFS"
+
+        if not warehouse_address:
+            raise HTTPException(
+                status_code=422,
+                detail="Pickup address is not configured for this warehouse"
+            )
+
+        # Kevin: use the formatted shipment fields in the email
+        order_number = shipment["order_number"]
+        customer = shipment["customer"]
+        destination = shipment["destination"]
+        pallets = shipment["pallet_count"]
+        load_id = shipment["load_id"]
+
+        if pallets is None:
+            pallets = "Not available"
+
+        title = f"Ready for Pickup - {customer} PO#{order_number} ({warehouse_name})"
+
+        body = (
+            "THIS IS AN AUTOMATED MESSAGE NOTIFYING ALL RECIPIENTS THAT THE GIVEN ORDER IS READY FOR PICKUP\n\n"
+            f"PO #{order_number} is ready to ship.\n\n"
+            "Please provide any information needed for this order to be completed.\n\n"
+            "Pickup Location:\n"
+            f"{warehouse_name}\n"
+            f"{warehouse_address}\n\n"
+            "Ship To:\n"
+            f"{customer}\n"
+            f"{destination}\n\n"
+            "Shipment Breakdown:\n"
+            f"PO: {order_number}\n"
+            f"Total Pallets: {pallets}\n"
+            f"Load ID: {load_id or 'Not available'}"
+        )
+
+        # Kevin: removed duplicate MIMEText that erased email headers
+        email = MIMEText(body)
+        email["From"] = sender_email_address
+        email["To"] = ", ".join(recipients)
+        email["Subject"] = title
+
+        # Kevin: added certifi SSL fix from successful email test
+        context = ssl.create_default_context(cafile=certifi.where())
+
+        # Kevin: replaced SMTP logic with the tested version
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as send:
+            send.ehlo()
+            send.starttls(context=context)
+            send.ehlo()
+            send.login(sender_email_address, sender_email_password)
+            send.sendmail(
+                sender_email_address,
+                recipients,
+                email.as_string()
+            )
+
+        # Kevin: return confirmation for the frontend
+        return {
+            "status": "success",
+            "message": "Ready for Pickup email submitted successfully",
+            "orderkey": orderkey
+        }
+
+    # Kevin: added proper error handling
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            raise HTTPException(
+                status_code=404,
+                detail="Shipment not found"
+            )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Infor WMS request failed"
+        )
+
+    except (smtplib.SMTPException, OSError):
+        raise HTTPException(
+            status_code=502,
+            detail="Email failed to send"
+        )
+
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve shipment information"
+        )
