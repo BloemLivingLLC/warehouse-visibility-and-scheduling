@@ -95,6 +95,9 @@ def format_shipment(s):
         "carrier": s.get("carriername") or "",
         "order_date": s.get("orderdate") or None,
         "requested_ship_date": s.get("requestedshipdate") or None,
+        "delivery_date": s.get("deliverydate") or None,
+        "planned_ship_date": s.get("plannedshipdate") or None,
+        "scheduled_ship_date": s.get("scheduledshipdate") or None,
         "ship_date": s.get("actualshipdate") or None,
         "load_id": s.get("loadid") or "",
         "customer": customer,
@@ -112,7 +115,7 @@ def get_shipments():
         client = InforClient()
 
         records = client.post(
-            "bodlist/showshipmentorderlist?recordcount=5"
+            "bodlist/showshipmentorderlist?recordcount=10"
         )
 
         shipments = []
@@ -139,6 +142,9 @@ def get_shipments():
                         requested_ship_date = detail.get("requestedshipdate")
                         if requested_ship_date:
                             shipment["requested_ship_date"] = requested_ship_date
+                        #CK: planned and scheduled ship dates only if exists in shipment details
+                        shipment["planned_ship_date"] = detail.get("plannedshipdate") or None
+                        shipment["scheduled_ship_date"] = detail.get("scheduledshipdate") or None
 
                         shipment["pallet_count"] = (
                             detail.get("totalpalletestimate")
