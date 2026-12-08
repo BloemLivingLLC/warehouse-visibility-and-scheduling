@@ -7,12 +7,15 @@ type ShipmentsTableProps = {
     selectedKey: string | null
     onSelect: (shipment: Shipment) => void 
     dateLabel: string 
-    getDate: (shipment: Shipment) => string | null 
+    getDate: (shipment: Shipment) => string | null
+    isFlagged?: (shipment: Shipment) => boolean
+    emptyMessage?: string
 }
 
 //the shipments table is shared by Needs Action and Shipped Pages 
 //each page decides which column to show through dateLabel and getDate
-export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLabel, getDate}: ShipmentsTableProps) {
+export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLabel, getDate,
+    isFlagged, emptyMessage = 'No shipments match your filters.'}: ShipmentsTableProps) {
     return (
         <div className="table-wrap">
             <table className="shipments-table">
@@ -33,11 +36,19 @@ export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLa
                 <tbody>
                     {shipments.map((shipment) => {
                         const date = getDate(shipment)
+                        //a row can be selected, flagged, both or neither
+                        const rowClasses = [
+                            selectedKey === shipment.orderkey ? 'is-selected' : '', 
+                            isFlagged?.(shipment) ? 'is-flagged' : '',
+                        ]
+                        .filter(Boolean)
+                        .join(' ')
+
                         return (
                             <tr
                                 key={shipment.orderkey}
                                 onClick={() => onSelect(shipment)}
-                                className={selectedKey === shipment.orderkey ? 'is-selected' : undefined}
+                                className={rowClasses || undefined}
                             >
                                 <td className="order-number">{shipment.order_number}</td>
                                 <td>{shipment.customer || 'N/A'}</td>
@@ -59,7 +70,7 @@ export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLa
             </table>
 
             {shipments.length === 0 && (
-                <p className="empty-state">No shipments match your filters.</p>
+                <p className="empty-state">{emptyMessage}</p>
             )}
         </div>
     )
