@@ -91,7 +91,7 @@ export default function ShipmentsPage() {
                 <th>Warehouse</th>
                 <th>Destination</th>
                 <th className="num">Pallets</th>
-                <th className="num">Weight (lbs)</th>
+                <th className="num">Quantity</th>
               </tr>
             </thead>
             <tbody>
@@ -114,7 +114,7 @@ export default function ShipmentsPage() {
                   <td>{shipment.warehouse || 'N/A'}</td>
                   <td>{shipment.destination || 'N/A'}</td>
                   <td className="num">{shipment.pallet_count ?? 'N/A'}</td>
-                  <td className="num">{shipment.weight_lbs?.toLocaleString() ?? 'N/A'}</td>
+                  <td className="num">{shipment.quantity?.toLocaleString() ?? 'N/A'}</td>
                 </tr>
               ))}
             </tbody>

@@ -25,8 +25,15 @@ export default function ShipmentDetails({ shipment, onClose }: ShipmentDetailsPr
       <dl className="details-list">
         <dt>Customer</dt>
         <dd>{shipment.customer || 'N/A'}</dd>
-        <dt>Ship date</dt>
-        <dd>{shipment.ship_date ? formatDate(shipment.ship_date) : 'N/A'}</dd>
+        <dt>Order date</dt>
+        <dd>{shipment.order_date ? formatDate(shipment.order_date) : 'N/A'}</dd>
+        <dt>Delivery due</dt>
+        <dd>{shipment.delivery_date ? formatDate(shipment.delivery_date) : 'N/A'}</dd>
+        <dt>Scheduled ship</dt>
+        <dd>{shipment.scheduled_ship_date ?? shipment.planned_ship_date ? 
+        formatDate((shipment.scheduled_ship_date ?? shipment.planned_ship_date) as string) : 'N/A'}</dd>
+        <dt>Shipped</dt>
+        <dd>{shipment.ship_date ? formatDate(shipment.ship_date) : 'Not yet'}</dd>
         <dt>Carrier</dt>
         <dd>{shipment.carrier?.trim() || 'N/A'}</dd>
         <dt>Load ID</dt>
@@ -37,8 +44,8 @@ export default function ShipmentDetails({ shipment, onClose }: ShipmentDetailsPr
         <dd>{shipment.destination || 'N/A'}</dd>
         <dt>Pallets</dt>
         <dd>{shipment.pallet_count ?? 'N/A'}</dd>
-        <dt>Weight</dt>
-        <dd>{shipment.weight_lbs != null ? `${shipment.weight_lbs.toLocaleString()} lbs` : 'N/A'}</dd>
+        <dt>Quantity</dt>
+        <dd>{shipment.quantity?.toLocaleString() ?? 'N/A'}</dd>
       </dl>
     </aside>
   )
