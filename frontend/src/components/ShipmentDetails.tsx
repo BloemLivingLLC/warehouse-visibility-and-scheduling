@@ -1,6 +1,8 @@
 import type { Shipment } from '../api/client'
 import { formatDate } from '../utils/formatDate'
 import { statusTone } from '../utils/statusTone'
+import { Link } from 'react-router-dom'
+import { needsAction } from '../utils/shipmentStage'
 
 type ShipmentDetailsProps = {
   shipment: Shipment
@@ -47,6 +49,11 @@ export default function ShipmentDetails({ shipment, onClose }: ShipmentDetailsPr
         <dt>Quantity</dt>
         <dd>{shipment.quantity?.toLocaleString() ?? 'N/A'}</dd>
       </dl>
+      {needsAction(shipment) && (
+        <Link className="details-panel__action" to={`/bookings/${encodeURIComponent(shipment.orderkey)}`}>
+          Book carrier
+        </Link>
+      )}
     </aside>
   )
 }
