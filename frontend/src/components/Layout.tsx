@@ -2,8 +2,9 @@ import { NavLink, Outlet } from 'react-router-dom'
 import BackendStatus from './BackendStatus'
 
 const navItems = [
-  { to: '/', label: 'Shipments', end: true },
+  { to: '/', label: 'Needs Action', end: true },
   { to: '/schedule', label: 'Dock Schedule' },
+  { to: '/shipped', label: 'Shipped' },
   { to: '/bookings', label: 'Carrier Bookings' },
 ]
 
