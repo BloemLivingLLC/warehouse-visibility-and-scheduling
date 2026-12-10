@@ -245,7 +245,7 @@ body {
 
 /* Overdue orders get a red bar on the left edge */
 .shipments-table tbody tr.is-flagged td:first-child {
-  box-shadow: inset 3px 0 0 var(--status-problem-text);
+  box-shadow: inset 5px 0 0 var(--status-problem-text);
 }
 
 /* Right-align numbers so the digits line up */
