@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { type Shipment } from '../api/client'
 import { buildBookingEmail } from '../utils/bookingEmail'
 import CopyButton from './CopyButton'
+import { ApiError, sendShipmentEmail, type Shipment } from '../api/client'
 
 type EmailDraftProps = {
   shipment: Shipment
@@ -19,6 +19,24 @@ export default function EmailDraft({ shipment }: EmailDraftProps) {
     `mailto:${encodeURIComponent(to.trim())}` +
     `?subject=${encodeURIComponent(subject)}` +
     `&body=${encodeURIComponent(body)}`
+  const [sending, setSending] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function handleSend() {
+    setSending(true)
+    setResult(null)
+    try {
+      await sendShipmentEmail(shipment.orderkey, { subject, body })
+      setResult({ ok: true, text: 'Sent to the shipping list.' })
+    } catch (err) {
+      setResult({
+        ok: false,
+        text: err instanceof ApiError ? err.message : "Couldn't reach the backend.",
+      })
+    } finally {
+      setSending(false)
+    }
+  }
 
   return (
     <div className="email-draft">
@@ -43,11 +61,30 @@ export default function EmailDraft({ shipment }: EmailDraftProps) {
       </label>
 
       <div className="email-draft__actions">
-        <CopyButton text={body} label="Copy message" />
-        <a className="details-panel__action" href={mailto}>
-          Open in email app
-        </a>
+        <div className="email-draft__secondary">
+          <CopyButton text={body} label="Copy message" />
+          <a className="copy-button" href={mailto}>
+            Open in email app
+          </a>
+        </div>
+        <button
+          type="button"
+          className="details-panel__action email-draft__send"
+          onClick={handleSend}
+          disabled={sending || !body.trim()}
+        >
+          {sending ? 'Sending…' : 'Send to shipping list'}
+        </button>
       </div>
+
+      <p className="email-draft__note">
+        Send goes from Bloem's account to the approved shipping list. "To" is only used by Open in
+        email app.
+      </p>
+
+      {result && (
+        <p className={`email-draft__result ${result.ok ? 'is-ok' : 'is-error'}`}>{result.text}</p>
+      )}
     </div>
   )
 }
