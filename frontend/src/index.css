@@ -11,6 +11,7 @@
   --row-hover: #f1f6fb;
   --ok: #2f8a4e;
   --bad: #c0392b;
+  --status-warning: #d98e04; /* amber: due today */
 
   /* Status colors, shared by table badges and calendar events */
   --status-scheduled-bg: #dce7f5;
@@ -246,6 +247,11 @@ body {
 /* Overdue orders get a red bar on the left edge */
 .shipments-table tbody tr.is-flagged td:first-child {
   box-shadow: inset 5px 0 0 var(--status-problem-text);
+}
+
+/* Orders due today get an amber bar */
+.shipments-table tbody tr.is-warning td:first-child {
+  box-shadow: inset 5px 0 0 var(--status-warning);
 }
 
 /* Right-align numbers so the digits line up */
