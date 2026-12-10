@@ -203,6 +203,11 @@ body {
   background: var(--header-bg);
 }
 
+/* Overdue orders get a red bar on the left edge */
+.shipments-table tbody tr.is-flagged td:first-child {
+  box-shadow: inset 3px 0 0 var(--status-problem-text);
+}
+
 /* Right-align numbers so the digits line up */
 .shipments-table .num {
   text-align: right;
@@ -395,6 +400,15 @@ body {
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: 1.6rem;
+}
+
+/* "Due from [date] to [date]" labels in the toolbar */
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 /* White card behind the grid, matching the shipments table */
