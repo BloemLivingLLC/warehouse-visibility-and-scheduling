@@ -4,6 +4,7 @@ import ShipmentDetails from '../components/ShipmentDetails'
 import ShipmentsTable from '../components/ShipmentsTable'
 import { useShipments } from '../hooks/useShipments'
 import { needsAction, noCarrier } from '../utils/shipmentStage'
+import RefreshBar from '../components/RefreshBar'
 
 //due date has passed and the order still hasn't shipped
 function isOverdue(s: Shipment) {
@@ -11,7 +12,7 @@ function isOverdue(s: Shipment) {
 }
 
 export default function NeedsActionPage() {
-  const { shipments, loading, error } = useShipments()
+  const { shipments, loading, refreshing, error, lastUpdated, refresh } = useShipments()
   const [warehouseFilter, setWarehouseFilter] = useState('All')
   const [customerFilter, setCustomerFilter] = useState('All')
   const [dueFrom, setDueFrom] = useState('')
@@ -19,7 +20,7 @@ export default function NeedsActionPage() {
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null)
 
   if (loading) return <p>Loading orders…</p>
-  if (error) return <p>{error}</p>
+  if (error && !lastUpdated) return <p>{error}</p>
 
   //only orders still in the warehouse
   const openOrders = shipments.filter(needsAction)
@@ -46,7 +47,15 @@ export default function NeedsActionPage() {
 
   return (
     <section>
-      <h1 className="page-title">Needs Action</h1>
+      <div className="page-header">
+        <h1 className="page-title">Needs Action</h1>
+        <RefreshBar
+          lastUpdated={lastUpdated}
+          refreshing={refreshing}
+          error={error}
+          onRefresh={refresh}
+        />
+      </div>
 
       <div className="toolbar">
         <select

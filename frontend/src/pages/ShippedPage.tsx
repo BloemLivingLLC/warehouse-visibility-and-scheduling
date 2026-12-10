@@ -4,15 +4,16 @@ import ShipmentDetails from '../components/ShipmentDetails'
 import ShipmentsTable from '../components/ShipmentsTable'
 import { useShipments } from '../hooks/useShipments'
 import { isShipped } from '../utils/shipmentStage'
+import RefreshBar from '../components/RefreshBar'
 
 export default function ShippedPage() {
-  const { shipments, loading, error } = useShipments()
+  const { shipments, loading, refreshing, error, lastUpdated, refresh } = useShipments()
   const [search, setSearch] = useState('')
   const [carrierFilter, setCarrierFilter] = useState('All')
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null)
 
   if (loading) return <p>Loading shipments…</p>
-  if (error) return <p>{error}</p>
+  if (error && !lastUpdated) return <p>{error}</p>
 
   //only orders that have fully shipped, most recently shipped first
   const shippedOrders = shipments
@@ -38,7 +39,15 @@ export default function ShippedPage() {
 
   return (
     <section>
-      <h1 className="page-title">Shipped</h1>
+      <div className="page-header">
+        <h1 className="page-title">Shipped</h1>
+        <RefreshBar
+          lastUpdated={lastUpdated}
+          refreshing={refreshing}
+          error={error}
+          onRefresh={refresh}
+        />
+      </div>
 
       <div className="toolbar">
         <input

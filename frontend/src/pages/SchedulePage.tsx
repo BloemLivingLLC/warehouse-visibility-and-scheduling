@@ -8,6 +8,7 @@ import ShipmentDetails from '../components/ShipmentDetails'
 import { useShipments } from '../hooks/useShipments'
 import { statusTone } from '../utils/statusTone'
 import { scheduleDate } from '../utils/shipmentStage'
+import RefreshBar from '../components/RefreshBar'
 
 //converts a shipment into the event shape FullCalendar expects
 //the full shipment rides along in extendedProps so a click can show its details later
@@ -23,7 +24,7 @@ function toCalendarEvent(shipment: Shipment): EventInput {
 }
 
 export default function SchedulePage() {
-  const { shipments, loading, error } = useShipments()
+  const { shipments, loading, refreshing, error, lastUpdated, refresh } = useShipments()
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null)
   const calendarRef = useRef<FullCalendar>(null)
 
@@ -34,7 +35,7 @@ export default function SchedulePage() {
   }, [selectedShipment])
 
   if (loading) return <p>Loading schedule…</p>
-  if (error) return <p>{error}</p>
+  if (error && !lastUpdated) return <p>{error}</p>
 
   const datedShipments = shipments.filter((s) => scheduleDate(s))
   const undatedCount = shipments.length - datedShipments.length
@@ -51,7 +52,15 @@ export default function SchedulePage() {
 
   return (
     <section>
-      <h1 className="page-title">Dock Schedule</h1>
+      <div className="page-header">
+        <h1 className="page-title">Dock Schedule</h1>
+        <RefreshBar
+          lastUpdated={lastUpdated}
+          refreshing={refreshing}
+          error={error}
+          onRefresh={refresh}
+        />
+      </div>
       {undatedCount > 0 && (
         <p className="result-count">
           {undatedCount} order{undatedCount === 1 ? '' : 's'} not shown (no ship or due date yet)
