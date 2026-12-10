@@ -3,6 +3,7 @@ import CopyButton from '../components/CopyButton'
 import { useShipment } from '../hooks/useShipment'
 import { bookingFields } from '../utils/bookingEmail'
 import { statusTone } from '../utils/statusTone'
+import EmailDraft from '../components/EmailDraft'
 
 export default function BookingsPage() {
   // the :orderkey part of /bookings/:orderkey; undefined on plain /bookings
@@ -45,7 +46,7 @@ export default function BookingsPage() {
 
         <div className="workbench__card">
           <h2>Email draft</h2>
-          <p>Coming in Part B.</p>
+          <EmailDraft key={shipment.orderkey} shipment={shipment} />
         </div>
       </div>
     </section>

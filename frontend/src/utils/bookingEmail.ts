@@ -19,3 +19,21 @@ export function bookingFields(s: Shipment) {
     { label: 'Carrier', value: s.carrier.trim() },
   ]
 }
+
+//the starting email for a booking; the user can edit all of it before sending
+export function buildBookingEmail(s: Shipment) {
+  const details = bookingFields(s)
+    .filter((field) => field.value)
+    .map((field) => `${field.label}: ${field.value}`)
+    .join('\n')
+
+  return {
+    to: '',
+    subject: `Ready for pickup – PO ${s.order_number}`,
+    body:
+      `Hello,\n\n` +
+      `The load below is ready for pickup. Please confirm a pickup date and time.\n\n` +
+      `${details}\n\n` +
+      `Thank you,\nBloem Living Shipping`,
+  }
+}
