@@ -51,3 +51,7 @@ export type Shipment = {
 export function getShipments() {
   return apiGet<Shipment[]>('/shipments')
 }
+
+export function getShipment(orderkey: string) {
+  return apiGet<Shipment>(`/shipments/${encodeURIComponent(orderkey)}`)
+}
