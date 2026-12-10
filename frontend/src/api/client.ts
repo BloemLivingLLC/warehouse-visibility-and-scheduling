@@ -35,11 +35,16 @@ export type Shipment = {
   status_label: string
   carrier: string
   ship_date: string | null
+  order_date: string | null
+  requested_ship_date: string | null
+  delivery_date: string | null
+  planned_ship_date: string | null
+  scheduled_ship_date: string | null
   load_id: string
   customer: string
   warehouse: string
   destination: string
-  weight_lbs: number | null
+  quantity: number | null
   pallet_count: number | null
 }
 

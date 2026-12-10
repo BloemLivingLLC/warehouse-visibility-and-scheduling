@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useShipments } from '../hooks/useShipments'
-import { formatDate } from '../utils/formatDate'
-import { statusTone } from '../utils/statusTone'
 import { type Shipment } from '../api/client'
 import ShipmentDetails from '../components/ShipmentDetails'
+import ShipmentsTable from '../components/ShipmentsTable'
 
 export default function ShipmentsPage() {
   const { shipments, loading, error } = useShipments()
@@ -78,52 +77,13 @@ export default function ShipmentsPage() {
       </div>
 
       <div className={selectedShipment ? 'schedule-layout schedule-layout--open' : 'schedule-layout'}>
-        <div className="table-wrap">
-         <table className="shipments-table">
-            <thead>
-              <tr>
-                <th>Order #</th>
-                <th>Customer</th>
-                <th>Status</th>
-                <th>Ship Date</th>
-                <th>Carrier</th>
-                <th>Load ID</th>
-                <th>Warehouse</th>
-                <th>Destination</th>
-                <th className="num">Pallets</th>
-                <th className="num">Weight (lbs)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredShipments.map((shipment) => (
-                <tr
-                  key={shipment.orderkey}
-                  onClick={() => setSelectedShipment(shipment)}
-                  className={selectedShipment?.orderkey === shipment.orderkey ? 'is-selected' : undefined}
-                >
-                  <td className="order-number">{shipment.order_number}</td>
-                  <td>{shipment.customer || 'N/A'}</td>
-                  <td>
-                    <span className={`status status--${statusTone(shipment.status)}`}>
-                      {shipment.status_label}
-                    </span>
-                  </td>
-                  <td>{shipment.ship_date ? formatDate(shipment.ship_date) : 'N/A'}</td>
-                  <td>{shipment.carrier.trim() || 'N/A'}</td>
-                  <td>{shipment.load_id.trim() || 'N/A'}</td>
-                  <td>{shipment.warehouse || 'N/A'}</td>
-                  <td>{shipment.destination || 'N/A'}</td>
-                  <td className="num">{shipment.pallet_count ?? 'N/A'}</td>
-                  <td className="num">{shipment.weight_lbs?.toLocaleString() ?? 'N/A'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {filteredShipments.length === 0 && (
-            <p className="empty-state">No shipments match your filters.</p>
-          )}
-        </div>
+        <ShipmentsTable
+          shipments={filteredShipments}
+          selectedKey={selectedShipment?.orderkey ?? null}
+          onSelect={setSelectedShipment}
+          dateLabel="Ship Date"
+          getDate={(s) => s.ship_date}
+        />
 
         {selectedShipment && (
           <ShipmentDetails
