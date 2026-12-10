@@ -341,6 +341,23 @@ body {
   border-color: var(--text);
 }
 
+/* Main action in the details panel, solid like Bloem's primary buttons */
+.details-panel__action {
+  display: block;
+  margin-top: 1.25rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.details-panel__action:hover {
+  opacity: 0.9;
+}
+
 .details-list {
   display: grid;
   grid-template-columns: auto 1fr;

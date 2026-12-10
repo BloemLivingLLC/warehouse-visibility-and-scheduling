@@ -25,3 +25,11 @@ export function noCarrier(s: Shipment) {
 export function plannedShipDate(s: Shipment) {
     return s.scheduled_ship_date ?? s.planned_ship_date
 }
+
+//the day an order appears on the dock schedule:
+//shipped orders on the day they left; open orders on their
+//scheduled/planned ship date, or their due date if neither is set
+export function scheduleDate(s: Shipment) {
+  if (isShipped(s)) return s.ship_date
+  return plannedShipDate(s) ?? s.delivery_date
+}

@@ -2,12 +2,12 @@ import type { EventClickArg, EventInput } from '@fullcalendar/core'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import FullCalendar from '@fullcalendar/react'
-import timeGridPlugin from '@fullcalendar/timegrid'
 import { useEffect, useRef, useState } from 'react'
 import type { Shipment } from '../api/client'
 import ShipmentDetails from '../components/ShipmentDetails'
 import { useShipments } from '../hooks/useShipments'
 import { statusTone } from '../utils/statusTone'
+import { scheduleDate } from '../utils/shipmentStage'
 
 //converts a shipment into the event shape FullCalendar expects
 //the full shipment rides along in extendedProps so a click can show its details later
@@ -15,7 +15,7 @@ function toCalendarEvent(shipment: Shipment): EventInput {
   return {
     id: String(shipment.orderkey),
     title: shipment.customer ? `${shipment.order_number} · ${shipment.customer}` : shipment.order_number,
-    start: shipment.ship_date ?? undefined,
+    start: scheduleDate(shipment) ?? undefined,
     allDay: true,
     classNames: [`event--${statusTone(shipment.status)}`],
     extendedProps: { shipment },
@@ -36,13 +36,13 @@ export default function SchedulePage() {
   if (loading) return <p>Loading schedule…</p>
   if (error) return <p>{error}</p>
 
-  const datedShipments = shipments.filter((s) => s.ship_date)
+  const datedShipments = shipments.filter((s) => scheduleDate(s))
   const undatedCount = shipments.length - datedShipments.length
   const events = datedShipments.map(toCalendarEvent)
-  
-  //open on the earliest ship date so the calendar isn't empty;
-  //ISO date strings sort correctly as plain text ("2022-02-13..." < "2022-04-19...")
-  const firstShipDate = datedShipments.map((s) => s.ship_date as string).sort()[0]
+
+  // earliest scheduled day in the data, for the "Earliest order" button;
+  // ISO date strings sort correctly as plain text
+  const earliestDate = datedShipments.map((s) => scheduleDate(s) as string).sort()[0]
 
   //fullCalendar passes the clicked event; we stored the shipment on it in toCalendarEvent
   function handleEventClick(info: EventClickArg) {
@@ -51,22 +51,29 @@ export default function SchedulePage() {
 
   return (
     <section>
-      <h1 className="page-title">Dock / Pickup Schedule</h1>
+      <h1 className="page-title">Dock Schedule</h1>
       {undatedCount > 0 && (
         <p className="result-count">
-          {undatedCount} shipment{undatedCount === 1 ? '' : 's'} not shown (no ship date yet)
+          {undatedCount} order{undatedCount === 1 ? '' : 's'} not shown (no ship or due date yet)
         </p>
       )}
       <div className={selectedShipment ? 'schedule-layout schedule-layout--open' : 'schedule-layout'}>
         <FullCalendar
           ref={calendarRef}
-          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
-          initialDate={firstShipDate}
+          plugins={[dayGridPlugin, interactionPlugin]}
+          initialView="dayGridWeek"
+          customButtons={{
+            earliest: {
+              text: 'Earliest order',
+              click: () => {
+                if (earliestDate) calendarRef.current?.getApi().gotoDate(earliestDate)
+              },
+            },
+          }}
           headerToolbar={{
-            left: 'prev,next today',
+            left: 'prev,next today earliest',
             center: 'title',
-            right: 'dayGridMonth,timeGridWeek',
+            right: 'dayGridWeek,dayGridMonth',
           }}
           events={events}
           eventClick={handleEventClick}
