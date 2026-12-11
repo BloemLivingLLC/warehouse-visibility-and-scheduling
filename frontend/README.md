@@ -2,6 +2,9 @@
 
 React + TypeScript single-page app for the Bloem warehouse visibility and truck scheduling platform, built with [Vite](https://vite.dev).
 
+For how the pages, data flow and business rules work, see the [Frontend Guide](../docs/frontend.md).
+
+
 ## Getting started
 
 Requires Node.js 20+.
