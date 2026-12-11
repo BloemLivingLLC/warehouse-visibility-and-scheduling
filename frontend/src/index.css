@@ -11,6 +11,7 @@
   --row-hover: #f1f6fb;
   --ok: #2f8a4e;
   --bad: #c0392b;
+  --status-warning: #d98e04; /* amber: due today */
 
   /* Status colors, shared by table badges and calendar events */
   --status-scheduled-bg: #dce7f5;
@@ -78,7 +79,7 @@ body {
 
 .app-main {
   padding: 1.5rem;
-  max-width: 1600px;
+  max-width: 2200px;
   margin: 0 auto;
 }
 
@@ -112,6 +113,46 @@ body {
   font-weight: 400;
   font-size: 2.25rem;
   margin: 0.5rem 0 1.25rem;
+}
+
+/* title on the left, "Updated … [Refresh]" on the right */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.refresh-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.refresh-bar__error {
+  color: var(--bad);
+}
+
+.refresh-button {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--border);
+  border-radius: 11px;
+  padding: 0.3rem 0.85rem;
+  cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.refresh-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .toolbar {
@@ -167,7 +208,7 @@ body {
 
 .shipments-table th,
 .shipments-table td {
-  padding: 0.7rem 1rem;
+  padding: 0.7rem 0.75rem;
   text-align: left;
   white-space: nowrap;
 }
@@ -205,7 +246,12 @@ body {
 
 /* Overdue orders get a red bar on the left edge */
 .shipments-table tbody tr.is-flagged td:first-child {
-  box-shadow: inset 3px 0 0 var(--status-problem-text);
+  box-shadow: inset 5px 0 0 var(--status-problem-text);
+}
+
+/* Orders due today get an amber bar */
+.shipments-table tbody tr.is-warning td:first-child {
+  box-shadow: inset 5px 0 0 var(--status-warning);
 }
 
 /* Right-align numbers so the digits line up */

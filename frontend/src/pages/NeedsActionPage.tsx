@@ -4,14 +4,29 @@ import ShipmentDetails from '../components/ShipmentDetails'
 import ShipmentsTable from '../components/ShipmentsTable'
 import { useShipments } from '../hooks/useShipments'
 import { needsAction, noCarrier } from '../utils/shipmentStage'
+import RefreshBar from '../components/RefreshBar'
 
 //due date has passed and the order still hasn't shipped
+//today's date as YYYY-MM-DD in local time, to compare against due dates
+function todayString() {
+  const d = new Date()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
+
+//due date is before today and the order still hasn't shipped
 function isOverdue(s: Shipment) {
-  return s.delivery_date !== null && new Date(s.delivery_date) < new Date()
+  return s.delivery_date !== null && s.delivery_date.slice(0, 10) < todayString()
+}
+
+//due today: not late yet, but it needs to go out
+function isDueToday(s: Shipment) {
+  return s.delivery_date !== null && s.delivery_date.slice(0, 10) === todayString()
 }
 
 export default function NeedsActionPage() {
-  const { shipments, loading, error } = useShipments()
+  const { shipments, loading, refreshing, error, lastUpdated, refresh } = useShipments()
   const [warehouseFilter, setWarehouseFilter] = useState('All')
   const [customerFilter, setCustomerFilter] = useState('All')
   const [dueFrom, setDueFrom] = useState('')
@@ -19,7 +34,7 @@ export default function NeedsActionPage() {
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null)
 
   if (loading) return <p>Loading orders…</p>
-  if (error) return <p>{error}</p>
+  if (error && !lastUpdated) return <p>{error}</p>
 
   //only orders still in the warehouse
   const openOrders = shipments.filter(needsAction)
@@ -42,11 +57,20 @@ export default function NeedsActionPage() {
     .sort((a, b) => (a.delivery_date ?? '9999').localeCompare(b.delivery_date ?? '9999'))
 
   const overdueCount = visibleOrders.filter(isOverdue).length
+  const dueTodayCount = visibleOrders.filter(isDueToday).length
   const noCarrierCount = visibleOrders.filter(noCarrier).length
 
   return (
     <section>
-      <h1 className="page-title">Needs Action</h1>
+      <div className="page-header">
+        <h1 className="page-title">Needs Action</h1>
+        <RefreshBar
+          lastUpdated={lastUpdated}
+          refreshing={refreshing}
+          error={error}
+          onRefresh={refresh}
+        />
+      </div>
 
       <div className="toolbar">
         <select
@@ -96,7 +120,8 @@ export default function NeedsActionPage() {
         </label>
 
         <p className="result-count">
-          {visibleOrders.length} open · {overdueCount} overdue · {noCarrierCount} without carrier
+          {visibleOrders.length} open · {overdueCount} overdue · {dueTodayCount} due today ·{' '}
+          {noCarrierCount} without carrier
         </p>
       </div>
 
@@ -108,6 +133,7 @@ export default function NeedsActionPage() {
           dateLabel="Due"
           getDate={(s) => s.delivery_date}
           isFlagged={isOverdue}
+          isWarning={isDueToday}
           emptyMessage={openOrders.length === 0 ? 'No open orders. Everything has shipped.' : 'No orders match your filters.'}
         />
 

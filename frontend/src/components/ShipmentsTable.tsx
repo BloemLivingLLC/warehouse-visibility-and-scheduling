@@ -9,13 +9,14 @@ type ShipmentsTableProps = {
     dateLabel: string 
     getDate: (shipment: Shipment) => string | null
     isFlagged?: (shipment: Shipment) => boolean
+    isWarning?: (shipment: Shipment) => boolean
     emptyMessage?: string
 }
 
 //the shipments table is shared by Needs Action and Shipped Pages 
 //each page decides which column to show through dateLabel and getDate
 export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLabel, getDate,
-    isFlagged, emptyMessage = 'No shipments match your filters.'}: ShipmentsTableProps) {
+    isFlagged, isWarning, emptyMessage = 'No shipments match your filters.'}: ShipmentsTableProps) {
     return (
         <div className="table-wrap">
             <table className="shipments-table">
@@ -36,10 +37,11 @@ export default function ShipmentsTable({shipments, selectedKey, onSelect, dateLa
                 <tbody>
                     {shipments.map((shipment) => {
                         const date = getDate(shipment)
-                        //a row can be selected, flagged, both or neither
+                        //a row can be selected, flagged (red) or warning (amber), in any combination
                         const rowClasses = [
-                            selectedKey === shipment.orderkey ? 'is-selected' : '', 
+                            selectedKey === shipment.orderkey ? 'is-selected' : '',
                             isFlagged?.(shipment) ? 'is-flagged' : '',
+                            isWarning?.(shipment) ? 'is-warning' : '',
                         ]
                         .filter(Boolean)
                         .join(' ')
