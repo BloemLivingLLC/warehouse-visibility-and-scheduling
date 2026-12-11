@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from infor_client import InforClient
 import smtplib
 from email.mime.text import MIMEText
+from pydantic import BaseModel
 
 # Kevin: added imports for secure email credentials and SSL connection
 import os
@@ -206,11 +207,16 @@ def get_shipment(orderkey: str):
             detail="Unable to retrieve shipment from Infor WMS"
         )
 
+# CK: optional edited draft from the booking workbench.
+# any field left out or blank falls back to the standard template below.
+class EmailDraft(BaseModel):
+    subject: str | None = None
+    body: str | None = None
 
 # Send Ready for Pickup email
 # Kevin: changed to POST and created a separate email endpoint
 @app.post("/api/shipments/{orderkey}/email")
-def send_email(orderkey: str):
+def send_email(orderkey: str, draft: EmailDraft | None = None):
 
     # Kevin: get email credentials and recipients from .env
     sender_email_address = os.getenv("SMTP_EMAIL")
@@ -306,6 +312,13 @@ def send_email(orderkey: str):
             f"Total Pallets: {pallets}\n"
             f"Load ID: {load_id or 'Not available'}"
         )
+
+        # CK: if the workbench sent an edited draft, use it instead of the template
+        if draft and draft.subject and draft.subject.strip():
+            # a subject must be one line; extra line breaks could inject email headers
+            title = " ".join(draft.subject.split())
+        if draft and draft.body and draft.body.strip():
+            body = draft.body
 
         # Kevin: removed duplicate MIMEText that erased email headers
         email = MIMEText(body)
