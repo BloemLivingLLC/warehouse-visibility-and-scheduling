@@ -22,6 +22,22 @@ export async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
+export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    //FastAPI explains errors in "detail" (e.g. "Shipment email sending is disabled")
+    const data = await res.json().catch(() => null)
+    const detail =
+      typeof data?.detail === 'string' ? data.detail : `POST ${path} failed with ${res.status}`
+    throw new ApiError(res.status, detail)
+  }
+  return res.json() as Promise<T>
+}
+
 export type HealthResponse = { status: string }
 
 export function getHealth() {
@@ -50,4 +66,14 @@ export type Shipment = {
 
 export function getShipments() {
   return apiGet<Shipment[]>('/shipments')
+}
+
+export function getShipment(orderkey: string) {
+  return apiGet<Shipment>(`/shipments/${encodeURIComponent(orderkey)}`)
+}
+
+export type EmailResult = { status: string; message: string; orderkey: string }
+
+export function sendShipmentEmail(orderkey: string, draft: { subject: string; body: string }) {
+  return apiPost<EmailResult>(`/shipments/${encodeURIComponent(orderkey)}/email`, draft)
 }

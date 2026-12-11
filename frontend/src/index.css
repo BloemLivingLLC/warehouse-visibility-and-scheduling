@@ -506,3 +506,170 @@ body {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* ---------- Carrier booking workbench ---------- */
+
+.workbench {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+  align-items: start;
+}
+
+.workbench__card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 1.25rem;
+}
+
+.workbench__card h2 {
+  margin: 0 0 1rem;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 1.35rem;
+}
+
+/* One row per field: label, value, copy button */
+.copy-list {
+  margin: 0;
+}
+
+.copy-list__row {
+  display: grid;
+  grid-template-columns: 8rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.copy-list__row:last-child {
+  border-bottom: none;
+}
+
+.copy-list dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.copy-list dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.copy-button {
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--border);
+  border-radius: 11px;
+  padding: 0.2rem 0.65rem;
+  min-width: 4.5rem;
+  cursor: pointer;
+}
+
+.copy-button:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.copy-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Email draft on the workbench */
+.email-draft {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.email-draft__field {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.email-draft__field input,
+.email-draft__field textarea {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+}
+
+.email-draft__field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.email-draft__actions {
+  display: flex;
+  justify-content: space-between; /* secondary buttons left, Send right */
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* reuse the green button, without the top margin it has in the details panel */
+.email-draft__actions .details-panel__action {
+  margin-top: 0;
+}
+
+.email-draft__secondary {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* "Open in email app" is a link styled like the outline buttons */
+a.copy-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* the green button was made for links; reset the button defaults */
+.email-draft__send {
+  border: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.email-draft__send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.email-draft__note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.email-draft__result {
+  margin: 0;
+  font-weight: 500;
+}
+
+.email-draft__result.is-ok {
+  color: var(--ok);
+}
+
+.email-draft__result.is-error {
+  color: var(--bad);
+}
+
+/* email draft: secondary buttons match the Send button's size, but keep the outline style */
+.email-draft__secondary .copy-button {
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.55rem 0.85rem;
+}
